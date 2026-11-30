@@ -1303,7 +1303,21 @@
             const radius = 54;
             const circumference = 2 * Math.PI * radius;
 
-            grid.innerHTML = categories.map(cat => {
+            // Chỉ giữ lại các ngành hàng đã có ít nhất 1 đầu việc
+            const activeCategories = categories.filter(cat =>
+                userTasks.some(t => {
+                    const tCat = (t.category && String(t.category).trim()) ? String(t.category).trim() : 'Tất cả';
+                    return tCat === cat;
+                })
+            );
+
+            // Nếu chưa có đầu việc nào ở tất cả ngành hàng
+            if (activeCategories.length === 0) {
+                grid.innerHTML = `<div class="col-span-full p-8 bg-white dark:bg-slate-800 rounded-2xl border border-dashed border-gray-300 dark:border-slate-700 text-center text-sm text-gray-400 dark:text-gray-500 italic">${window.getT('t-no-tasks')}</div>`;
+                return;
+            }
+
+            grid.innerHTML = activeCategories.map(cat => {
                 // Nếu là "Tất cả" thì gom các task có category === 'Tất cả' hoặc chưa gắn category
                 const catTasks = userTasks.filter(t => {
                     const tCat = (t.category && String(t.category).trim()) ? String(t.category).trim() : 'Tất cả';
