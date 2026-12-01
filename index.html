@@ -871,7 +871,7 @@
             if (isIOS) { document.getElementById('ios-guide').classList.replace('hidden', 'flex'); return; }
         };
 
-        window.closeIosGuide = () => document.getElementById('ios-guide').classList.replace('flex', 'hidden');
+        window.closeIosGuide = () => document.getElementById('ios-guide').classList.replace('hidden', 'flex');
 
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const escapeRegex = string => string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -1244,7 +1244,7 @@
             try { await addDoc(COL_TASKS, { uid: targetUid, type, category, name, start, end, progress: 0, isCompleted: false, assignee: '(Admin)', link: link !== '#' ? link : '', createdAt: Date.now() }); e.target.reset(); refreshAssignCategorySelect(); window.showToast('Đã giao việc thành công'); } catch (err) {}
         };
 
-        // Hàm render Tab Tổng Quan Kế Hoạch
+        // Hàm render Tab Tổng Quan Kế Hoạch (chỉ thống kê công việc có deadline trong tháng/năm hiện tại)
         function renderOverview() {
             if (!currentUser || !selectedUserId) return;
 
@@ -1260,23 +1260,33 @@
             if (lockedMsg) lockedMsg.classList.toggle('hidden', hasPlanAccess);
             if (!hasPlanAccess) return;
 
-            // Tiêu đề lời chào & tháng hiện tại
+            // Tiêu đề lời chào & tháng/năm hiện tại
             const targetUser = systemUsers[selectedUserId];
             const displayName = (selectedUserId === currentUser.uid)
                 ? (currentUser.displayName || targetUser?.name || currentUser.email?.split('@')[0] || 'bạn')
                 : (targetUser?.name || targetUser?.email || 'thành viên');
-            const currentMonth = new Date().getMonth() + 1;
+
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth() + 1;
+            const currentYearMonth = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
 
             const greetingEl = document.getElementById('overview-greeting');
             if (greetingEl) {
                 if (window.currentLang === 'en') {
-                    greetingEl.textContent = `Hello ${displayName}! Here is your work overview for Month ${currentMonth}`;
+                    greetingEl.textContent = `Hello ${displayName}! Here is your work overview for Month ${currentMonth}/${currentYear}`;
                 } else {
-                    greetingEl.textContent = `Xin chào ${displayName}! Hãy xem qua tổng quan công việc của bạn trong tháng ${currentMonth}`;
+                    greetingEl.textContent = `Xin chào ${displayName}! Hãy xem qua tổng quan công việc của bạn trong tháng ${currentMonth}/${currentYear}`;
                 }
             }
 
-            const userTasks = allTasks.filter(t => t.uid === selectedUserId);
+            // Chỉ lấy các công việc có deadline (end) nằm trong tháng & năm hiện tại
+            const userTasks = allTasks.filter(t =>
+                t.uid === selectedUserId &&
+                isValidDateStr(t.end) &&
+                t.end.startsWith(currentYearMonth)
+            );
+
             const monthCount = userTasks.filter(t => t.type === 'month').length;
             const weekCount = userTasks.filter(t => t.type === 'week').length;
             const dayCount = userTasks.filter(t => t.type === 'day').length;
@@ -1303,7 +1313,7 @@
             const radius = 54;
             const circumference = 2 * Math.PI * radius;
 
-            // Chỉ giữ lại các ngành hàng đã có ít nhất 1 đầu việc
+            // Chỉ giữ lại các ngành hàng đã có ít nhất 1 đầu việc trong tháng hiện tại
             const activeCategories = categories.filter(cat =>
                 userTasks.some(t => {
                     const tCat = (t.category && String(t.category).trim()) ? String(t.category).trim() : 'Tất cả';
